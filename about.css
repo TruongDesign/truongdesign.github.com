@@ -1,6 +1,30 @@
+@font-face {
+  font-family: 'Lemon Milk';
+  src: url('media/fonts/LEMONMILK-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lemon Milk';
+  src: url('media/fonts/LEMONMILK-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Lemon Milk';
+  src: url('media/fonts/LEMONMILK-Bold.otf') format('opentype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --content-width: 72ch;
-  --icon-size: clamp(64px, 16vw, 220px);
+  --icon-size: clamp(110px, 24vw, 220px);
 
   --bg: #ffffff;
   --surface: #fafafa;
@@ -40,7 +64,7 @@ body {
   background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
   background-size: 24px 24px;
   color: var(--text-primary);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: 'Lemon Milk', 'Inter', sans-serif;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
@@ -99,6 +123,14 @@ body:has(.pdf-modal[open]) {
   }
 }
 
+/* Display typography for discipline nav & PDF modal controls */
+.about .subtitle,
+.pdf-modal-header,
+.modal-btn {
+  font-family: 'Lemon Milk', 'Inter', sans-serif;
+  letter-spacing: 0.05em;
+}
+
 .about .subtitle {
   margin: 0 0 28px 0;
   display: flex;
@@ -106,40 +138,35 @@ body:has(.pdf-modal[open]) {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  font-size: clamp(0.95rem, 1.8vw, 1.05rem);
-  font-weight: 600;
-  letter-spacing: 0.01em;
+  font-size: clamp(0.85rem, 1.6vw, 0.95rem);
+  font-weight: 500;
   color: var(--text-secondary);
 }
 
 .about .subtitle a {
+  display: inline-block;
   color: var(--text-primary);
   text-decoration: none;
-  padding: 4px 10px;
+  padding: 6px 12px;
   border: 1.5px solid transparent;
-  border-radius: 6px;
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  background-color: transparent;
+  will-change: transform;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
 .about .subtitle a:hover {
   background-color: var(--surface);
   border-color: var(--border);
-  transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--shadow-hard);
 }
 
-.about .subtitle a:active {
-  transform: translate(0, 0);
-  box-shadow: 0 0 0 var(--shadow-hard);
-}
-
+/* Sharp architectural bio card driven by spring physics */
 .bio-group {
   width: 100%;
   box-sizing: border-box;
   text-align: center;
   background-color: var(--surface);
   border: 1.5px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: 0;
   padding: clamp(20px, 4vw, 32px);
   display: flex;
   flex-direction: column;
@@ -161,7 +188,6 @@ body:has(.pdf-modal[open]) {
   text-decoration: none;
   border-bottom: 2px solid var(--border-subtle);
   padding: 0 2px;
-  border-radius: 2px;
   transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 
@@ -180,6 +206,7 @@ body:has(.pdf-modal[open]) {
   border-bottom-color: var(--accent-orange);
 }
 
+/* Bottom social SVGs */
 .svg {
   display: flex;
   justify-content: space-between;
@@ -204,7 +231,7 @@ body:has(.pdf-modal[open]) {
   width: var(--icon-size);
   max-width: 100%;
   height: auto;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.3s ease, width 0.3s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 .svg img.light {
@@ -225,12 +252,13 @@ body:has(.pdf-modal[open]) {
   }
 }
 
+/* PDF Modal */
 .pdf-modal {
   width: min(92vw, 920px);
   height: min(88vh, 780px);
   padding: 0;
   border: 2px solid var(--border);
-  border-radius: 10px;
+  border-radius: 0;
   background-color: var(--bg);
   color: var(--text-primary);
   box-shadow: 8px 8px 0 var(--shadow-hard);
@@ -268,9 +296,8 @@ body:has(.pdf-modal[open]) {
   padding: 14px 18px;
   background-color: var(--surface);
   border-bottom: 2px solid var(--border);
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
 }
 
 .pdf-modal-actions {
@@ -281,27 +308,20 @@ body:has(.pdf-modal[open]) {
 }
 
 .modal-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background-color: var(--bg);
   color: var(--text-primary);
   border: 1.5px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 12px;
-  font-family: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
+  border-radius: 0;
+  padding: 7px 14px;
+  font-size: 0.78rem;
+  font-weight: 500;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-}
-
-.modal-btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 3px 3px 0 var(--shadow-hard);
-}
-
-.modal-btn:active {
-  transform: translate(0, 0);
-  box-shadow: 0 0 0 var(--shadow-hard);
+  will-change: transform;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .modal-btn-close:hover {
@@ -318,15 +338,16 @@ body:has(.pdf-modal[open]) {
   overscroll-behavior: contain;
 }
 
+/* Stack social logos vertically at exact 129.6px breakpoint size (zero jump) */
 @media (max-width: 540px) {
   .svg {
     flex-direction: column;
     justify-content: center;
-    gap: 28px;
+    gap: 24px;
   }
 
   .svg img {
-    width: clamp(140px, 45vw, 200px);
+    width: clamp(110px, 24vw, 129.6px);
   }
 
   .pdf-modal {
