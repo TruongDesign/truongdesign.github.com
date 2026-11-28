@@ -1,16 +1,78 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <title>About | Truong Design</title>
-    <link href="media/ui/TRUONGDESIGNLIGHTMODE.png" rel="icon" media="(prefers-color-scheme: light)">
-    <link href="media/ui/TRUONGDESIGNDARKMODE.png" rel="icon" media="(prefers-color-scheme: dark)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Truong Design</title>
+
+    <link rel="icon" href="media/ui/Truong_Design_Light.png" media="(prefers-color-scheme: light)">
+    <link rel="icon" href="media/ui/Truong_Design_Dark.png" media="(prefers-color-scheme: dark)">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+
+    <link rel="stylesheet" href="about.css">
+    <script src="about.js" defer></script>
   </head>
+
   <body>
-    <a href="/">Home</a>
-    <a href="./voice">Voice</a>
-    <a href="./about">About</a>
-    <p><a href="https://github.com/TruongDesign">GitHub</a></p>
-    <p><a href="https://www.printables.com/@DylanTruong_141841">Printables</a></p>
-    <p>Until I figure out how to get a captcha system working, my email is dylan/@/truong/./design (remove the slashes).</p>
+<dialog id="degree-modal" class="pdf-modal" aria-labelledby="degree-title">
+  <div class="pdf-modal-header">
+    <span id="degree-title">Associate of Applied Science — Precision Machining &amp; Manufacturing</span>
+    <div class="pdf-modal-actions">
+      <a href="media/document/Degree.pdf" download class="modal-btn">Download ↓</a>
+      <button type="button" id="close-degree" class="modal-btn modal-btn-close" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <iframe src="media/document/Degree.pdf#toolbar=0&navpanes=0&view=FitH" title="Degree"></iframe>
+</dialog>
+
+    <main class="container">
+      <section class="about">
+        <header class="logo-header" aria-label="Dylan Truong">
+          <img src="media/ui/Truong_Design_Light.svg" alt="Truong Design" class="light">
+          <img src="media/ui/Truong_Design_Dark.svg" alt="" class="dark">
+        </header>
+
+        <nav class="subtitle" aria-label="Disciplines">
+			<a href="machinist.html">Machinist</a>
+			<span aria-hidden="true">•</span>
+			<a href="maker.html">Maker</a>
+			<span aria-hidden="true">•</span>
+			<a href="mouth.html">Mouth</a>
+			<span aria-hidden="true">•</span>
+			<a href="musician.html">Musician</a>
+		</nav>
+
+
+        <div class="bio-group">
+          <p class="bio">
+            Dylan Truong is a machinist for the <a href="https://www.me.gatech.edu/montgomery-machining-mall#:~:text=Dylan%20Truong" target="_blank" rel="noopener noreferrer" aria-label="MMM">Montgomery Machining Mall</a> in the <a href="https://avservices.gatech.edu/building/135/" target="_blank" rel="noopener noreferrer" aria-label="MRDC">Manufacturing Related Disciplines Complex</a> at the <a href="https://www.me.gatech.edu/" target="_blank" rel="noopener noreferrer" aria-label="GWW School">George W. Woodruff School of Mechanical Engineering</a> at the <a href="https://www.gatech.edu/" target="_blank" rel="noopener noreferrer" aria-label="GT">Georgia Institute of Technology</a>.
+          </p>
+          <p class="bio">
+  They received their <a href="media/document/Degree.pdf" id="open-degree">Associate of Applied Science degree in Precision Machining and Manufacturing</a> and CNC Technology diploma from <a href="https://northgatech.edu" target="_blank" rel="noopener noreferrer">North Georgia Technical College</a> in 2023, and previously served as the lead laboratory technician for <a href="https://www.piedmont.edu/" target="_blank" rel="noopener noreferrer" aria-label="PU">Piedmont University</a>'s Digital Fabrication Annex from 2020 to 2022.
+</p>
+
+        </div>
+      </section>
+
+      <div class="svg">
+        <a href="https://github.com/TruongDesign" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <img src="media/ui/GitHub_Light.svg" alt="" class="light">
+          <img src="media/ui/GitHub_Dark.svg" alt="" class="dark">
+        </a>
+
+        <a href="https://www.printables.com/@DylanTruong_141841" target="_blank" rel="noopener noreferrer" aria-label="Printables">
+          <img src="media/ui/Printables_Light.svg" alt="" class="light">
+          <img src="media/ui/Printables_Dark.svg" alt="" class="dark">
+        </a>
+
+        <a href="https://youtube.com/@Truong.Design" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
+          <img src="media/ui/YouTube_Light.svg" alt="" class="light">
+          <img src="media/ui/YouTube_Dark.svg" alt="" class="dark">
+        </a>
+      </div>
+    </main>
   </body>
 </html>
