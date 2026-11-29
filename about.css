@@ -3,7 +3,7 @@
 	src: url('media/font/LEMONMILK-Regular.otf') format('opentype');
 	font-weight: 400;
 	font-style: normal;
-	font-display: swap;
+	font-display: block;
 }
 
 @font-face {
@@ -11,7 +11,7 @@
 	src: url('media/font/LEMONMILK-Medium.otf') format('opentype');
 	font-weight: 500;
 	font-style: normal;
-	font-display: swap;
+	font-display: block;
 }
 
 @font-face {
@@ -19,7 +19,7 @@
 	src: url('media/font/LEMONMILK-Bold.otf') format('opentype');
 	font-weight: 700;
 	font-style: normal;
-	font-display: swap;
+	font-display: block;
 }
 
 :root {
@@ -28,11 +28,6 @@
 	
 	--bg: #ffffff;
 	--surface: #fafafa;
-	--dot-color: rgba(0, 0, 0, 0.1);
-	--spotlight: rgba(253, 80, 0, 0.08);
-	--mx: 50vw;
-	--my: 40vh;
-	
 	--text-primary: #111111;
 	--text-secondary: #525252;
 	--text-body: #262626;
@@ -47,8 +42,6 @@
 	:root {
 		--bg: #121212;
 		--surface: #181818;
-		--dot-color: rgba(255, 255, 255, 0.09);
-		--spotlight: rgba(255, 255, 255, 0.06);
 		--text-primary: #f5f5f5;
 		--text-secondary: #a3a3a3;
 		--text-body: #d4d4d4;
@@ -61,10 +54,8 @@
 body {
 	margin: 0;
 	min-height: 100vh;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
+	display: grid;
+	place-items: center;
 	background-color: var(--bg);
 	color: var(--text-primary);
 	font-family: 'Lemon Milk', 'Inter', sans-serif;
@@ -106,6 +97,7 @@ body:has(.pdf-modal[open]) {
 	display: grid;
 	place-items: center;
 	width: 100%;
+	aspect-ratio: 1000 / 150;
 	margin: 0 0 22px 0;
 	cursor: default;
 	user-select: none;
@@ -115,7 +107,8 @@ body:has(.pdf-modal[open]) {
 .logo-header img {
 	grid-area: 1 / 1;
 	width: 100%;
-	height: auto;
+	height: 100%;
+	object-fit: contain;
 	display: block;
 	transition: opacity 0.3s ease;
 }
@@ -138,7 +131,7 @@ body:has(.pdf-modal[open]) {
 	}
 }
 
-/* typography for bio card & PDF controls */
+/* typography bio card & PDF controls */
 .about .subtitle,
 .pdf-modal-header,
 .modal-btn {
@@ -247,17 +240,30 @@ body:has(.pdf-modal[open]) {
 .svg a {
 	display: grid;
 	place-items: center;
-	flex: 0 1 auto;
+	flex: 0 0 var(--icon-size);
+	width: var(--icon-size);
 	text-decoration: none;
 	will-change: transform;
 }
 
+.svg a[aria-label="GitHub"] {
+	aspect-ratio: 416 / 95;
+}
+
+.svg a[aria-label="Printables"] {
+	aspect-ratio: 226.49 / 49.7;
+}
+
+.svg a[aria-label="YouTube"] {
+	aspect-ratio: 621 / 138.11;
+}
+
 .svg img {
 	grid-area: 1 / 1;
-	width: var(--icon-size);
-	max-width: 100%;
-	height: auto;
-	transition: opacity 0.3s ease, width 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	transition: opacity 0.3s ease;
 }
 
 .svg img.light {
@@ -296,6 +302,10 @@ body:has(.pdf-modal[open]) {
 	display: flex;
 	flex-direction: column;
 	animation: modal-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pdf-modal:not([open]) {
+	display: none;
 }
 
 @keyframes modal-pop {
@@ -373,7 +383,8 @@ body:has(.pdf-modal[open]) {
 		gap: 24px;
 	}
 	
-	.svg img {
+	.svg a {
+		flex-basis: auto;
 		width: clamp(110px, 24vw, 129.6px);
 	}
 	
