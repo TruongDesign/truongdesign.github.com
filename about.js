@@ -563,333 +563,267 @@ if (logoHeader) {
 const canvas = document.getElementById('grid-canvas');
 
 if (canvas) {
-	const ctx = canvas.getContext('2d');
-	let width = 0;
-	let height = 0;
-	let dpr = 1;
+  const ctx = canvas.getContext('2d');
+  let width = 0;
+  let height = 0;
+
+  let currentDist = 0;
+
+  let mouseX = -9999;
+  let mouseY = -9999;
+  let smoothX = -9999;
+  let smoothY = -9999;
+  let pointerActive = 0;
+  let targetActive = 0;
+
+  function sampleRoundedRect(t, rx, ry, cornerR) {
+    const straightX = Math.max(0, rx - cornerR);
+    const straightY = Math.max(0, ry - cornerR);
+    const arcLen = 0.5 * Math.PI * cornerR;
+    const topLen = 2 * straightX;
+    const sideLen = 2 * straightY;
+    const perim = 2 * topLen + 2 * sideLen + 4 * arcLen;
+
+    let d = (t % 1) * perim;
+
+    if (d < topLen) return { x: -straightX + d, y: -ry };
+    d -= topLen;
+
+    if (d < arcLen) {
+      const a = -Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
+      return { x: straightX + Math.cos(a) * cornerR, y: -straightY + Math.sin(a) * cornerR };
+    }
+    d -= arcLen;
+
+    if (d < sideLen) return { x: rx, y: -straightY + d };
+    d -= sideLen;
+
+    if (d < arcLen) {
+      const a = (d / arcLen) * (Math.PI / 2);
+      return { x: straightX + Math.cos(a) * cornerR, y: straightY + Math.sin(a) * cornerR };
+    }
+    d -= arcLen;
+
+    if (d < topLen) return { x: straightX - d, y: ry };
+    d -= topLen;
+
+    if (d < arcLen) {
+      const a = Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
+      return { x: -straightX + Math.cos(a) * cornerR, y: straightY + Math.sin(a) * cornerR };
+    }
+    d -= arcLen;
+
+    if (d < sideLen) return { x: -rx, y: straightY - d };
+    d -= sideLen;
+
+    const a = Math.PI + (d / arcLen) * (Math.PI / 2);
+    return { x: -straightX + Math.cos(a) * cornerR, y: -straightY + Math.sin(a) * cornerR };
+  }
+
+  const rawPoints = [];
+  const totalPasses = 7;
+  const samplesPerPass = 80;
+  const halfSamples = totalPasses * samplesPerPass;
+
+  for (let i = 0; i < halfSamples; i++) {
+    const progress = i / halfSamples;
+    const t = (i % samplesPerPass) / samplesPerPass;
+    const rx = 0.92 - progress * 0.70;
+    const ry = 0.88 - progress * 0.66;
+    const r = Math.max(0.06, 0.16 - progress * 0.10);
+    rawPoints.push(sampleRoundedRect(t, rx, ry, r));
+  }
+
+  for (let i = 0; i < halfSamples; i++) {
+    const progress = 1 - i / halfSamples;
+    const t = (i % samplesPerPass) / samplesPerPass;
+    const interleave = (0.70 / totalPasses) * 0.45 * Math.sin(progress * Math.PI);
+    const rx = 0.92 - progress * 0.70 + interleave;
+    const ry = 0.88 - progress * 0.66 + interleave;
+    const r = Math.max(0.06, 0.16 - progress * 0.10);
+    rawPoints.push(sampleRoundedRect(t, rx, ry, r));
+  }
+
+  const numPts = rawPoints.length;
+  const normX = new Float32Array(numPts);
+  const normY = new Float32Array(numPts);
+  const cumDist = new Float32Array(numPts);
+  const speedArr = new Float32Array(numPts);
+  const screenX = new Float32Array(numPts);
+  const screenY = new Float32Array(numPts);
+
+  let totalNormLen = 0;
+
+  for (let i = 0; i < numPts; i++) {
+    const curr = rawPoints[i];
+    if (i > 0) {
+      totalNormLen += Math.hypot(curr.x - rawPoints[i - 1].x, curr.y - rawPoints[i - 1].y);
+    }
+
+    const prev = rawPoints[(i - 2 + numPts) % numPts];
+    const next = rawPoints[(i + 2) % numPts];
+    const v1x = curr.x - prev.x;
+    const v1y = curr.y - prev.y;
+    const v2x = next.x - curr.x;
+    const v2y = next.y - curr.y;
+    const m1 = Math.hypot(v1x, v1y) || 1;
+    const m2 = Math.hypot(v2x, v2y) || 1;
+    const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
+    const angle = Math.acos(dot);
+
+    normX[i] = curr.x;
+    normY[i] = curr.y;
+    cumDist[i] = totalNormLen;
+    speedArr[i] = Math.max(0.25, 1 - (angle / Math.PI) * 3.2);
+  }
+
+  function resize() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  document.addEventListener('mousemove', (e) => {
+    if (pointerActive < 0.01) {
+      smoothX = e.clientX;
+      smoothY = e.clientY;
+    }
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    targetActive = 1;
+  });
+
+  document.addEventListener('mouseleave', () => {
+    targetActive = 0;
+  });
+
+  function findIndexAtDist(targetDist) {
+    let lo = 0;
+    let hi = numPts - 2;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (cumDist[mid] <= targetDist) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return lo;
+  }
+
+  function traceSmoothClosed() {
+    ctx.moveTo(screenX, screenY);
+    const tension = 0.125;
+
+    for (let i = 0; i < numPts; i++) {
+      const i0 = (i - 1 + numPts) % numPts;
+      const i2 = (i + 1) % numPts;
+      const i3 = (i + 2) % numPts;
+
+      const p1x = screenX[i], p1y = screenY[i];
+      const p2x = screenX[i2], p2y = screenY[i2];
+
+      const cp1x = p1x + (p2x - screenX[i0]) * tension;
+      const cp1y = p1y + (p2y - screenY[i0]) * tension;
+      const cp2x = p2x - (screenX[i3] - p1x) * tension;
+      const cp2y = p2y - (screenY[i3] - p1y) * tension;
+
+      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2x, p2y);
+    }
+  }
+
+  function renderToolpath() {
+    if (degreeModal && degreeModal.open) {
+      requestAnimationFrame(renderToolpath);
+      return;
+    }
+
+    smoothX += (mouseX - smoothX) * 0.05;
+    smoothY += (mouseY - smoothY) * 0.05;
+    pointerActive += (targetActive - pointerActive) * 0.04;
+
+    ctx.clearRect(0, 0, width, height);
+
+    const isDark = darkQuery.matches;
+    const baseStroke = isDark ? 'rgba(255, 255, 255, 0.065)' : 'rgba(0, 0, 0, 0.065)';
+
+    const headIdx = findIndexAtDist(currentDist);
+    const nextIdx = (headIdx + 1) % numPts;
+
+    const feedRate = 0.0065 * speedArr[headIdx];
+    currentDist = (currentDist + feedRate) % totalNormLen;
+
+    const halfW = width * 0.5;
+    const halfH = height * 0.5;
+    const scaleX = width * 0.47;
+    const scaleY = height * 0.46;
+    const hasPointer = pointerActive > 0.002;
+    const sigma = Math.max(width, height) * 0.35;
+    const invTwoSigmaSq = 1 / (2 * sigma * sigma);
+    const amp = 0.025 * pointerActive;
+
+    for (let i = 0; i < numPts; i++) {
+      let x = halfW + normX[i] * scaleX;
+      let y = halfH + normY[i] * scaleY;
+
+      if (hasPointer) {
+        const dx = x - smoothX;
+        const dy = y - smoothY;
+        const distSq = dx * dx + dy * dy;
+        const inf = amp / (1 + distSq * invTwoSigmaSq);
+        x += dx * inf;
+        y += dy * inf;
+      }
+
+      screenX[i] = x;
+      screenY[i] = y;
+    }
+
+    ctx.beginPath();
+    ctx.strokeStyle = baseStroke;
+    ctx.lineWidth = 1;
+    traceSmoothClosed();
+    ctx.closePath();
+    ctx.stroke();
+
+    const d0 = cumDist[headIdx];
+    const d1 = cumDist[nextIdx];
+    const segLen = Math.abs(d1 - d0) || 1e-5;
+    const segFrac = Math.max(0, Math.min(1, (currentDist - d0) / segLen));
+    const headX = screenX[headIdx] + (screenX[nextIdx] - screenX[headIdx]) * segFrac;
+    const headY = screenY[headIdx] + (screenY[nextIdx] - screenY[headIdx]) * segFrac;
+    const trailSteps = 34;
+    const tailIdx = (headIdx - trailSteps + numPts) % numPts;
+    const grad = ctx.createLinearGradient(headX, headY, screenX[tailIdx], screenY[tailIdx]);
+    grad.addColorStop(0, 'rgba(253, 80, 0, 0.55)');
+    grad.addColorStop(1, 'rgba(253, 80, 0, 0)');
+    ctx.beginPath();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.moveTo(headX, headY);
 	
-	let currentDist = 0;
+    for (let i = 0; i <= trailSteps; i++) {
+      const idx = (headIdx - i + numPts) % numPts;
+      ctx.lineTo(screenX[idx], screenY[idx]);
+    }
 	
-	let mouseX = -9999;
-	let mouseY = -9999;
-	let smoothX = -9999;
-	let smoothY = -9999;
-	let pointerActive = 0;
-	let targetActive = 0;
-	
-	function sampleRoundedRect(t, rx, ry, cornerR) {
-		const straightX = Math.max(0, rx - cornerR);
-		const straightY = Math.max(0, ry - cornerR);
-		const arcLen = 0.5 * Math.PI * cornerR;
-		const topLen = 2 * straightX;
-		const sideLen = 2 * straightY;
-		const perim = 2 * topLen + 2 * sideLen + 4 * arcLen;
-		
-		let d = (t % 1) * perim;
-		
-		if (d < topLen) return { x: -straightX + d, y: -ry };
-		d -= topLen;
-		
-		if (d < arcLen) {
-			const a = -Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
-			return { x: straightX + Math.cos(a) * cornerR, y: -straightY + Math.sin(a) * cornerR };
-		}
-		d -= arcLen;
-		
-		if (d < sideLen) return { x: rx, y: -straightY + d };
-		d -= sideLen;
-		
-		if (d < arcLen) {
-			const a = (d / arcLen) * (Math.PI / 2);
-			return { x: straightX + Math.cos(a) * cornerR, y: straightY + Math.sin(a) * cornerR };
-		}
-		d -= arcLen;
-		
-		if (d < topLen) return { x: straightX - d, y: ry };
-		d -= topLen;
-		
-		if (d < arcLen) {
-			const a = Math.PI / 2 + (d / arcLen) * (Math.PI / 2);
-			return { x: -straightX + Math.cos(a) * cornerR, y: straightY + Math.sin(a) * cornerR };
-		}
-		d -= arcLen;
-		
-		if (d < sideLen) return { x: -rx, y: straightY - d };
-		d -= sideLen;
-		
-		const a = Math.PI + (d / arcLen) * (Math.PI / 2);
-		return { x: -straightX + Math.cos(a) * cornerR, y: -straightY + Math.sin(a) * cornerR };
-	}
-	
-	function getPassProgress(passIndex, t, totalPasses) {
-		const transitionStart = 0.84;
-		let localStep = 0;
-		if (t > transitionStart) {
-			const u = (t - transitionStart) / (1 - transitionStart);
-			localStep = u * u * (3 - 2 * u);
-		}
-		return (passIndex + localStep) / totalPasses;
-	}
-	
-	function pointAtProgress(progress, interleaveScale = 0) {
-		const t = (progress * totalPasses) % 1;
-		const interleave = (0.70 / totalPasses) * interleaveScale * Math.sin(progress * Math.PI);
-		const rx = 0.92 - progress * 0.70 + interleave;
-		const ry = 0.88 - progress * 0.66 + interleave;
-		const r = Math.max(0.06, 0.16 - progress * 0.10);
-		return sampleRoundedRect(t, rx, ry, r);
-	}
-	
-	const rawPoints = [];
-	const totalPasses = 7;
-	const samplesPerPass = 160;
-	const halfSamples = totalPasses * samplesPerPass;
-	
-	for (let i = 0; i < halfSamples; i++) {
-		const progress = i / halfSamples;
-		const t = (i % samplesPerPass) / samplesPerPass;
-		const rx = 0.92 - progress * 0.70;
-		const ry = 0.88 - progress * 0.66;
-		const r = Math.max(0.06, 0.16 - progress * 0.10);
-		rawPoints.push(sampleRoundedRect(t, rx, ry, r));
-	}
-	
-	for (let i = 0; i < halfSamples; i++) {
-		const progress = 1 - i / halfSamples;
-		const t = (i % samplesPerPass) / samplesPerPass;
-		const interleave = (0.70 / totalPasses) * 0.45 * Math.sin(progress * Math.PI);
-		const rx = 0.92 - progress * 0.70 + interleave;
-		const ry = 0.88 - progress * 0.66 + interleave;
-		const r = Math.max(0.06, 0.16 - progress * 0.10);
-		rawPoints.push(sampleRoundedRect(t, rx, ry, r));
-	}
-	const pathPoints = [];
-	let totalNormLen = 0;
-	
-	for (let i = 0; i < rawPoints.length; i++) {
-		const curr = rawPoints[i];
-		if (i > 0) {
-			totalNormLen += Math.hypot(curr.x - rawPoints[i - 1].x, curr.y - rawPoints[i - 1].y);
-		}
-		
-		const prev = rawPoints[(i - 3 + rawPoints.length) % rawPoints.length];
-		const next = rawPoints[(i + 3) % rawPoints.length];
-		const v1x = curr.x - prev.x;
-		const v1y = curr.y - prev.y;
-		const v2x = next.x - curr.x;
-		const v2y = next.y - curr.y;
-		const m1 = Math.hypot(v1x, v1y) || 1;
-		const m2 = Math.hypot(v2x, v2y) || 1;
-		const dot = Math.max(-1, Math.min(1, (v1x * v2x + v1y * v2y) / (m1 * m2)));
-		const angle = Math.acos(dot);
-		
-		const speedFactor = Math.max(0.25, 1 - (angle / Math.PI) * 3.2);
-		
-		pathPoints.push({
-			nx: curr.x,
-			ny: curr.y,
-			dist: totalNormLen,
-			speedFactor
-		});
-	}
-	
-	function resize() {
-		dpr = Math.min(window.devicePixelRatio || 1, 2);
-		width = window.innerWidth;
-		height = window.innerHeight;
-		canvas.width = width * dpr;
-		canvas.height = height * dpr;
-		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-	}
-	
-	window.addEventListener('resize', resize);
-	resize();
-	
-	document.addEventListener('mousemove', (e) => {
-		if (pointerActive < 0.01) {
-			smoothX = e.clientX;
-			smoothY = e.clientY;
-		}
-		mouseX = e.clientX;
-		mouseY = e.clientY;
-		targetActive = 1;
-	});
-	
-	document.addEventListener('mouseleave', () => {
-		targetActive = 0;
-	});
-	
-	function toScreen(pt) {
-		let x = width * 0.5 + pt.nx * (width * 0.47);
-		let y = height * 0.5 + pt.ny * (height * 0.46);
-		
-		if (pointerActive > 0.002) {
-			const dx = x - smoothX;
-			const dy = y - smoothY;
-			const distSq = dx * dx + dy * dy;
-			const sigma = Math.max(width, height) * 0.32;
-			const influence = Math.exp(-distSq / (2 * sigma * sigma)) * 0.022 * pointerActive;
-			
-			x += dx * influence;
-			y += dy * influence;
-		}
-		
-		return { x, y };
-	}
-	
-	function findIndexAtDist(targetDist) {
-		let lo = 0;
-		let hi = pathPoints.length - 2;
-		while (lo < hi) {
-			const mid = (lo + hi + 1) >> 1;
-			if (pathPoints[mid].dist <= targetDist) {
-				lo = mid;
-				} else {
-				hi = mid - 1;
-			}
-		}
-		return lo;
-	}
-	
-	function addArcThroughThreePoints(p1, p2, p3, tolerance) {
-		const ax = p1.x, ay = p1.y;
-		const bx = p2.x, by = p2.y;
-		const cx = p3.x, cy = p3.y;
-		
-		const d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
-		const chordLen = Math.hypot(cx - ax, cy - ay) || 1;
-		const sagitta = Math.abs((cy - ay) * bx - (cx - ax) * by + cx * ay - cy * ax) / chordLen;
-		
-		if (Math.abs(d) < 1e-4 || sagitta < tolerance) {
-			ctx.lineTo(cx, cy);
-			return;
-		}
-		
-		const aSq = ax * ax + ay * ay;
-		const bSq = bx * bx + by * by;
-		const cSq = cx * cx + cy * cy;
-		
-		const ux = (aSq * (by - cy) + bSq * (cy - ay) + cSq * (ay - by)) / d;
-		const uy = (aSq * (cx - bx) + bSq * (ax - cx) + cSq * (bx - ax)) / d;
-		const r = Math.hypot(ax - ux, ay - uy);
-		
-		if (r > 10000) {
-			ctx.lineTo(cx, cy);
-			return;
-		}
-		
-		const startAngle = Math.atan2(ay - uy, ax - ux);
-		const endAngle = Math.atan2(cy - uy, cx - ux);
-		const anticlockwise = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax) < 0;
-		
-		ctx.arc(ux, uy, r, startAngle, endAngle, anticlockwise);
-	}
-	
-	function traceArcFitted(points, closeLoop = false) {
-		const n = points.length;
-		if (n < 2) return;
-		
-		ctx.moveTo(points.x, points.y);
-		const limit = closeLoop ? n : n - 1;
-		const tension = 0.25;
-		
-		for (let i = 0; i < limit; i++) {
-			const p0 = points[(i - 1 + n) % n];
-			const p1 = points[i];
-			const p2 = points[(i + 1) % n];
-			const p3 = points[(i + 2) % n];
-			
-			if (!closeLoop && i === 0) {
-				const cp1x = p1.x + (p2.x - p1.x) * tension;
-				const cp1y = p1.y + (p2.y - p1.y) * tension;
-				const cp2x = p2.x - (p3.x - p1.x) * (tension * 0.5);
-				const cp2y = p2.y - (p3.y - p1.y) * (tension * 0.5);
-				ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
-				} else if (!closeLoop && i === n - 2) {
-				const cp1x = p1.x + (p2.x - p0.x) * (tension * 0.5);
-				const cp1y = p1.y + (p2.y - p0.y) * (tension * 0.5);
-				const cp2x = p2.x - (p2.x - p1.x) * tension;
-				const cp2y = p2.y - (p2.y - p1.y) * tension;
-				ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
-				} else {
-				const cp1x = p1.x + (p2.x - p0.x) * (tension * 0.5);
-				const cp1y = p1.y + (p2.y - p0.y) * (tension * 0.5);
-				const cp2x = p2.x - (p3.x - p1.x) * (tension * 0.5);
-				const cp2y = p2.y - (p3.y - p1.y) * (tension * 0.5);
-				ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
-			}
-		}
-	}
-	
-	function renderToolpath() {
-		smoothX += (mouseX - smoothX) * 0.05;
-		smoothY += (mouseY - smoothY) * 0.05;
-		pointerActive += (targetActive - pointerActive) * 0.04;
-		
-		ctx.clearRect(0, 0, width, height);
-		
-		const isDark = darkQuery.matches;
-		const baseStroke = isDark ? 'rgba(255, 255, 255, 0.065)' : 'rgba(0, 0, 0, 0.065)';
-		
-		const headIdx = findIndexAtDist(currentDist);
-		const currPt = pathPoints[headIdx];
-		const nextPt = pathPoints[(headIdx + 1) % pathPoints.length];
-		
-		const feedRate = 0.0065 * currPt.speedFactor;
-		currentDist = (currentDist + feedRate) % totalNormLen;
-		
-		const screenPts = new Array(pathPoints.length);
-		for (let i = 0; i < pathPoints.length; i++) {
-			screenPts[i] = toScreen(pathPoints[i]);
-		}
-		
-		ctx.beginPath();
-		ctx.strokeStyle = baseStroke;
-		ctx.lineWidth = 1;
-		ctx.lineJoin = 'round';
-		ctx.lineCap = 'round';
-		traceArcFitted(screenPts, true, 0.35);
-		ctx.stroke();
-		
-		const segLen = Math.abs(nextPt.dist - currPt.dist) || 1e-5;
-		const segFrac = Math.max(0, Math.min(1, (currentDist - currPt.dist) / segLen));
-		const head = toScreen({
-			nx: currPt.nx + (nextPt.nx - currPt.nx) * segFrac,
-			ny: currPt.ny + (nextPt.ny - currPt.ny) * segFrac
-		});
-		
-		const trailSteps = 66;
-		const trailPts = [head];
-		for (let i = 0; i < trailSteps; i++) {
-			const idx = (headIdx - i + pathPoints.length) % pathPoints.length;
-			trailPts.push(screenPts[idx]);
-		}
-		
-		const tail = trailPts[trailPts.length - 1];
-		const grad = ctx.createLinearGradient(head.x, head.y, tail.x, tail.y);
-		grad.addColorStop(0, 'rgba(253, 80, 0, 0.55)');
-		grad.addColorStop(1, 'rgba(253, 80, 0, 0)');
-		
-		ctx.beginPath();
-		ctx.strokeStyle = grad;
-		ctx.lineWidth = 2;
-		ctx.lineJoin = 'round';
-		ctx.lineCap = 'round';
-		traceArcFitted(trailPts, false, 0.35);
-		ctx.stroke();
-		
-		ctx.beginPath();
-		ctx.strokeStyle = 'rgba(253, 80, 0, 0.45)';
-		ctx.lineWidth = 1.25;
-		ctx.arc(head.x, head.y, 6, 0, Math.PI * 2);
-		ctx.stroke();
-		
-		ctx.beginPath();
-		ctx.fillStyle = '#fd5000';
-		ctx.arc(head.x, head.y, 2.2, 0, Math.PI * 2);
-		ctx.fill();
-		
-		requestAnimationFrame(renderToolpath);
-	}
-	renderToolpath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(253, 80, 0, 0.45)';
+    ctx.lineWidth = 1.25;
+    ctx.arc(headX, headY, 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.fillStyle = '#fd5000';
+    ctx.arc(headX, headY, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    requestAnimationFrame(renderToolpath);
+  }
+
+  renderToolpath();
 }
