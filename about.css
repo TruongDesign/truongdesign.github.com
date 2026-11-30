@@ -63,6 +63,69 @@ body {
 	transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+/* Boxy custom scrollbars (page only) */
+html,
+body {
+	scrollbar-width: auto;
+	scrollbar-color: #111111 #f0f0f0;
+}
+
+@media (prefers-color-scheme: dark) {
+	html,
+	body {
+		scrollbar-color: #f5f5f5 #181818;
+	}
+}
+
+::-webkit-scrollbar {
+	width: 14px;
+	height: 14px;
+}
+
+::-webkit-scrollbar-track {
+	background-color: #f0f0f0;
+	border-left: 1.5px solid #111111;
+	border-radius: 0;
+	transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb {
+	background-color: #111111;
+	border: 2px solid #f0f0f0;
+	border-radius: 0;
+	transition: background-color 0.3s ease, border-color 0.3s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background-color: #fd5000;
+}
+
+::-webkit-scrollbar-corner {
+	background-color: #f0f0f0;
+	border-radius: 0;
+	transition: background-color 0.3s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+	::-webkit-scrollbar-track {
+		background-color: #181818;
+		border-left-color: #f5f5f5;
+	}
+	
+	::-webkit-scrollbar-thumb {
+		background-color: #f5f5f5;
+		border-color: #181818;
+	}
+	
+	::-webkit-scrollbar-thumb:hover {
+		background-color: #fd5000;
+	}
+	
+	::-webkit-scrollbar-corner {
+		background-color: #181818;
+	}
+}
+
 #grid-canvas {
 	position: fixed;
 	inset: 0;
@@ -95,7 +158,10 @@ body:has(.pdf-modal[open]) {
 
 .logo-header {
 	display: grid;
-	place-items: center;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	justify-items: center;
+	align-items: center;
+	gap: clamp(12px, 2.5vw, 28px);
 	width: 100%;
 	aspect-ratio: 1000 / 150;
 	margin: 0 0 22px 0;
@@ -104,7 +170,15 @@ body:has(.pdf-modal[open]) {
 	will-change: transform;
 }
 
-.logo-header img {
+.logo-part {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+}
+
+.logo-part img {
 	grid-area: 1 / 1;
 	width: 100%;
 	height: 100%;
@@ -113,21 +187,45 @@ body:has(.pdf-modal[open]) {
 	transition: opacity 0.3s ease;
 }
 
-.logo-header img.light {
-	opacity: 1;
+@media (max-width: 380px) {
+	.logo-header {
+		grid-template-columns: 1fr;
+		grid-auto-rows: auto;
+		aspect-ratio: auto;
+		gap: 8px;
+	}
+	
+	.logo-part {
+		height: auto;
+		min-height: 0;
+	}
+	
+	.logo-part img {
+		width: 100%;
+		height: auto;
+		max-height: 44px;
+	}
 }
 
-.logo-header img.dark {
+.logo-part img.light {
+	opacity: 1;
+	visibility: visible;
+}
+
+.logo-part img.dark {
 	opacity: 0;
+	visibility: hidden;
 }
 
 @media (prefers-color-scheme: dark) {
-	.logo-header img.light {
+	.logo-part img.light {
 		opacity: 0;
+		visibility: hidden;
 	}
 	
-	.logo-header img.dark {
+	.logo-part img.dark {
 		opacity: 1;
+		visibility: visible;
 	}
 }
 
@@ -139,28 +237,81 @@ body:has(.pdf-modal[open]) {
 	letter-spacing: 0.05em;
 }
 
+/* Default (>= 680px): 4x1 horizontal row with bullet dots */
 .about .subtitle {
 	margin: 0 0 28px 0;
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	flex-wrap: wrap;
 	gap: 8px;
 	font-size: clamp(0.85rem, 1.6vw, 0.95rem);
 	font-weight: 500;
 	color: var(--text-secondary);
 }
 
+/* Assign each discipline's accent color */
+.about .subtitle a[href*="machinist"] { --flash-color: rgb(0, 140, 255); }
+.about .subtitle a[href*="maker"]     { --flash-color: rgb(0, 195, 105); }
+.about .subtitle a[href*="mouth"]     { --flash-color: rgb(255, 0, 51); }
+.about .subtitle a[href*="musician"]  { --flash-color: rgb(253, 80, 0); }
+
 .about .subtitle a {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	color: var(--text-primary);
 	text-decoration: none;
-	padding: 6px 12px;
+	padding: 8px 14px;
 	border: 1.5px solid transparent;
 	background-color: transparent;
-	will-change: transform;
+	will-change: transform, border-color;
+	animation: subtitle-border-flash 8s ease-in-out infinite;
 	transition: border-color 0.2s ease, background-color 0.2s ease;
 }
+
+/* Stagger the occasional flash across the 4 links */
+.about .subtitle a:nth-of-type(2) { animation-delay: 2s; }
+.about .subtitle a:nth-of-type(3) { animation-delay: 4s; }
+.about .subtitle a:nth-of-type(4) { animation-delay: 6s; }
+
+@keyframes subtitle-border-flash {
+	0%, 84%, 100% {
+		border-color: transparent;
+	}
+	88%, 94% {
+		border-color: var(--flash-color);
+	}
+}
+
+/* Medium / Tablet / Square (381px – 679px): Clean 2x2 grid without gray fill */
+@media (max-width: 679px) {
+	.about .subtitle {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+		max-width: 420px;
+		margin: 0 auto 28px auto;
+	}
+	
+	.about .subtitle span {
+		display: none;
+	}
+	
+	.about .subtitle a {
+		border-color: transparent;
+		background-color: transparent;
+		padding: 10px 12px;
+	}
+}
+
+/* Narrow Portrait Mobile (<= 380px): Clean 1x4 vertical stack */
+@media (max-width: 380px) {
+	.about .subtitle {
+		grid-template-columns: 1fr;
+		max-width: 260px;
+	}
+}
+
 
 .about .subtitle a:hover {
 	background-color: var(--surface);
@@ -227,10 +378,10 @@ body:has(.pdf-modal[open]) {
 
 /* socials */
 .svg {
-	display: flex;
-	justify-content: space-between;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	justify-items: center;
 	align-items: center;
-	flex-wrap: nowrap;
 	gap: clamp(20px, 5vw, 64px);
 	width: 100%;
 	max-width: var(--content-width);
@@ -240,8 +391,8 @@ body:has(.pdf-modal[open]) {
 .svg a {
 	display: grid;
 	place-items: center;
-	flex: 0 0 var(--icon-size);
-	width: var(--icon-size);
+	width: 100%;
+	max-width: var(--icon-size);
 	text-decoration: none;
 	will-change: transform;
 }
@@ -256,6 +407,35 @@ body:has(.pdf-modal[open]) {
 
 .svg a[aria-label="YouTube"] {
 	aspect-ratio: 621 / 138.11;
+}
+
+/* Medium / Tablet (381px – 679px): 2 on top, 1 centered below */
+@media (max-width: 679px) {
+	.svg {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 24px clamp(20px, 5vw, 48px);
+		max-width: 480px;
+	}
+	
+	.svg a:nth-child(3) {
+		grid-column: 1 / -1;
+	}
+}
+
+/* Narrow Portrait Mobile (<= 380px): 1x3 vertical stack */
+@media (max-width: 380px) {
+	.svg {
+		grid-template-columns: 1fr;
+		gap: 24px;
+	}
+	
+	.svg a:nth-child(3) {
+		grid-column: auto;
+	}
+	
+	.svg a {
+		width: clamp(110px, 36vw, 150px);
+	}
 }
 
 .svg img {
@@ -327,14 +507,11 @@ body:has(.pdf-modal[open]) {
 
 .pdf-modal-header {
 	display: flex;
-	justify-content: space-between;
+	justify-content: flex-end;
 	align-items: center;
-	gap: 16px;
-	padding: 14px 18px;
+	padding: 12px 16px;
 	background-color: var(--surface);
 	border-bottom: 2px solid var(--border);
-	font-size: 0.85rem;
-	font-weight: 700;
 }
 
 .pdf-modal-actions {
@@ -367,13 +544,45 @@ body:has(.pdf-modal[open]) {
 	color: #ffffff;
 }
 
-.pdf-modal iframe {
+.pdf-viewer {
 	width: 100%;
 	flex: 1;
-	border: none;
-	background-color: var(--surface);
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	-webkit-overflow-scrolling: touch;
 	overscroll-behavior: contain;
+	background-color: var(--surface);
+	padding: clamp(12px, 3vw, 24px);
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 16px;
 }
+
+.pdf-viewer::-webkit-scrollbar {
+	width: 0;
+	height: 0;
+}
+
+.pdf-viewer canvas {
+	max-width: 100%;
+	height: auto;
+	display: block;
+	background-color: #ffffff;
+	border: 1.5px solid var(--border-subtle);
+	box-shadow: 4px 4px 0 var(--shadow-hard);
+}
+
+.pdf-status {
+	margin: auto;
+	font-size: 0.85rem;
+	color: var(--text-secondary);
+	text-align: center;
+}
+
 
 /* stack socials */
 @media (max-width: 540px) {
@@ -390,5 +599,44 @@ body:has(.pdf-modal[open]) {
 	
 	.pdf-modal {
 		box-shadow: 5px 5px 0 var(--shadow-hard);
+	}
+}
+/* Remove default mobile gray tap flash so custom spring physics shines */
+a, button, .bio-group, .logo-header {
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* Only apply CSS border hover on devices with a real hover cursor (prevents sticky borders on touch) */
+@media (hover: hover) {
+	.about .subtitle a:hover {
+		background-color: var(--surface);
+		border-color: var(--border);
+	}
+	
+	.about .subtitle a[href*="machinist"]:hover { border-color: rgb(0, 140, 255); }
+	.about .subtitle a[href*="maker"]:hover     { border-color: rgb(0, 195, 105); }
+	.about .subtitle a[href*="mouth"]:hover     { border-color: rgb(255, 0, 51); }
+	.about .subtitle a[href*="musician"]:hover  { border-color: rgb(253, 80, 0); }
+	
+	.bio a:hover {
+		text-decoration-color: var(--accent-orange);
+		background-color: rgba(253, 80, 0, 0.12);
+	}
+	
+	#open-degree:hover {
+		text-decoration-style: solid;
+		text-decoration-color: var(--accent-red);
+		background-color: rgba(255, 0, 51, 0.12);
+	}
+	
+	.modal-btn-close:hover {
+		background-color: var(--accent-red);
+		border-color: var(--accent-red);
+		color: #ffffff;
+	}
+	.modal-btn-download:hover {
+		background-color: rgb(0, 140, 255);
+		border-color: rgb(0, 140, 255);
+		color: #ffffff;
 	}
 }
